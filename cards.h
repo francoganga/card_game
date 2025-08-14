@@ -30,5 +30,6 @@ typedef struct {
 
 extern Card strikeCard;
 extern Card defendCard;
+extern Card bashCard;
 
 #endif

@@ -2,6 +2,19 @@
 #include "cards.h"
 #include "game.h"
 #include <stdio.h>
+#include<assert.h>
+
+
+static void applyDamage(Entity *target, int damage)
+{
+    int dmg = damage - target->block;
+    if (dmg < 0) dmg = 0;
+
+    target->hp -= dmg;
+
+    target->block -= damage;
+    if (target->block < 0) target->block = 0;
+}
 
 void attackEffect(void* state, int targetId)
 {
@@ -9,12 +22,23 @@ void attackEffect(void* state, int targetId)
 
     Entity* target = &gs->enemies[targetId];
 
-    target->block -= strikeCard.damage;
+    int dmg = strikeCard.damage;
+    int remainingBlock = target->block - dmg;
+    int blocked = target->block - remainingBlock;
 
-    target->hp -= strikeCard.damage;
+    dmg -= target->block;
+    if (dmg < 0) dmg = 0;
+
+    if (remainingBlock > 0) {
+        target->block = remainingBlock;
+    } else {
+        target->block = 0;
+    }
+
+    target->hp -= dmg;
 
     if (target->hp < 0) target->hp = 0;
-    printf("Strike hits enemy %d for %d damage!\n", targetId, strikeCard.damage);
+    printf("Strike hits enemy %d for %d (blocked: %d) damage!\n", targetId, blocked, strikeCard.damage);
 }
 
 Card strikeCard = { 
@@ -23,7 +47,6 @@ Card strikeCard = {
     .cost = 1,
     .damage = 6,
     .target = TARGET_ENEMY,
-    .effect = attackEffect,
 };
 
 
@@ -45,3 +68,31 @@ Card defendCard = {
     .effect = defendEffect,
 };
 
+
+void bashEffect(void *state, int targetId)
+{
+    GameState* gs = (GameState*)state;
+
+    assert(targetId < gs->enemyCount);
+
+    Entity* target = &gs->enemies[targetId];
+
+    assert(target->bufsSize < MAX_BUFS_SIZE);
+
+    Buf buf = {
+        .duration = 2,
+        .type = BUF_VULNERABLE,
+    };
+
+    target->bufs[target->bufsSize++] = buf;
+}
+
+Card bashCard = {
+    .id = 2,
+    .name = "Bash",
+    .cost = 2,
+    .damage = 8,
+    .block = 0,
+    .target = TARGET_ENEMY,
+    .effect = bashEffect,
+};
