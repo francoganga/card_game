@@ -2,6 +2,7 @@
 #include "game.h"
 #include "cards.h"
 #include<assert.h>
+#include "raylib.h"
 
 const char* bufTypeToString(BufType type)
 {
@@ -25,8 +26,8 @@ u32 nextRandom(u32* seed) {
 }
 
 void shuffleDeck(GameState *gs) {
-    for (int i = gs->player.deckSize - 1; i > 0; i--) {
-        int j = nextRandom(&gs->rngSeed) % (i + 1);
+    for (int i = gs->player.deck_size - 1; i > 0; i--) {
+        int j = nextRandom(&gs->rng_seed) % (i + 1);
         Card* temp = gs->player.deck[i];
         gs->player.deck[i] = gs->player.deck[j];
         gs->player.deck[j] = temp;
@@ -38,31 +39,30 @@ void shuffleDeck(GameState *gs) {
 // for gameplay deck stays read only
 void initializePlayerDeckIronClad(Entity *player)
 {
-    player->deckSize = 0;
+    player->deck_size = 0;
     int strikes = 5;
     int defends = 4;
-    // TODO bash
 
-    player->deck[player->deckSize++] = &bashCard;
+    player->deck[player->deck_size++] = &bashCard;
 
     for (int i = 0; i < strikes; ++i)
     {
-        assert(player->deckSize < MAX_DECK_SIZE);
-        player->deck[player->deckSize++] = &strikeCard;
+        assert(player->deck_size < MAX_DECK_SIZE);
+        player->deck[player->deck_size++] = &strikeCard;
     }
 
     for (int i = 0; i < defends; ++i)
     {
-        assert(player->deckSize < MAX_DECK_SIZE);
-        player->deck[player->deckSize++] = &defendCard;
+        assert(player->deck_size < MAX_DECK_SIZE);
+        player->deck[player->deck_size++] = &defendCard;
     }
 }
 
 void initBattle(Entity* player)
 {
-    for (int i = 0; i < player->deckSize; ++i)
+    for (int i = 0; i < player->deck_size; ++i)
     {
-        player->discard[player->discardSize++] = player->deck[i];
+        player->discard[player->discard_size++] = player->deck[i];
     }
 
 }
@@ -70,16 +70,14 @@ void initBattle(Entity* player)
 // assume the deck would be shuffled before this call
 void drawCards(Entity* player)
 {
-    assert(player->discardSize > 0);
+    assert(player->discard_size > 0);
 
-    int discardSize = player->discardSize;
-    printf("drawCards discardSize=%d\n", discardSize);
+    int defaultCardDrawQuantity = 5;
 
-    for (int i = 0; i < discardSize; ++i)
+    for (int i = 0; i < defaultCardDrawQuantity; ++i)
     {
-        Card *card = player->discard[--player->discardSize];
-        // printf("player->hand[%d] = %s\n", player->handSize, card->name);
-        player->hand[player->handSize++] = card;
+        Card *card = player->discard[--player->discard_size];
+        player->hand[player->hand_size++] = card;
     }
 }
 
@@ -90,7 +88,7 @@ void dealDamage(Entity *player, Entity *target, int baseDamage)
     int damage = baseDamage;
 
     // check strenght / debuffs
-    for (int i = 0; i < target->bufsSize; ++i)
+    for (int i = 0; i < target->bufs_size; ++i)
     {
         Buf buf = target->bufs[i];
 
@@ -135,3 +133,103 @@ void playCard(GameState* gameState, int cardIndex, int targetId)
     if (card->effect) card->effect(gameState, targetId);
 }
 
+
+void begin_ui(UIState* ui)
+{
+    Vector2 mp = GetMousePosition();
+
+    ui->mouse_pos      = (Vec2){mp.x, mp.y};
+    ui->mouse_down     = 0;
+    ui->mouse_pressed  = 0;
+    ui->mouse_released = 0;
+
+    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) ui->mouse_down |= UI_MOUSE_BUTTON_LEFT;
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) ui->mouse_pressed |= UI_MOUSE_BUTTON_LEFT;
+    if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) ui->mouse_released |= UI_MOUSE_BUTTON_LEFT;
+
+
+    if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) ui->mouse_down |= UI_MOUSE_BUTTON_RIGHT;
+    if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) ui->mouse_pressed |= UI_MOUSE_BUTTON_RIGHT;
+    if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) ui->mouse_released |= UI_MOUSE_BUTTON_RIGHT;
+
+    if (IsMouseButtonDown(MOUSE_BUTTON_MIDDLE)) ui->mouse_down |= UI_MOUSE_BUTTON_MIDDLE;
+    if (IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE)) ui->mouse_pressed |= UI_MOUSE_BUTTON_MIDDLE;
+    if (IsMouseButtonReleased(MOUSE_BUTTON_MIDDLE)) ui->mouse_released |= UI_MOUSE_BUTTON_MIDDLE;
+
+}
+
+void end_ui(UIState* ui)
+{
+
+    ui->last_active_id = ui->active_id;
+    ui->last_hover_id  = ui->hover_id;
+    ui->last_mouse_pos = ui->mouse_pos;
+
+    if (!ui->updated_hover) ui->hover_id = 0;
+    ui->updated_hover = false;
+
+
+    if (!ui->updated_active)
+    {
+        ui->active_id = 0;
+    }
+	ui->updated_active = false;
+}
+
+
+u16 update_control(UIState* ui, u64 id, Rectangle rect, u8 allowed_buttons)
+{
+
+    u16 result = 0;
+
+    bool hovered = CheckCollisionPointRec((Vector2){ui->mouse_pos.x, ui->mouse_pos.y}, rect);
+
+    u8 mouse_pressed = ui->mouse_pressed & allowed_buttons;
+    u8 mouse_down = ui->mouse_down & allowed_buttons;
+
+    if (hovered && (!mouse_down || ui->active_id == id) && ui->hover_id != id)
+    {
+        ui->hover_id = id;
+        ui->updated_hover = true;
+    }
+
+    if (ui->active_id == id)
+    {
+        if (mouse_pressed && !hovered || !mouse_down)
+        {
+
+            ui->active_id = id;
+            ui->updated_active = true;
+        }
+        else 
+        {
+            printf("(%b | %b) & %b\n", ui->mouse_down, ui->mouse_pressed, UI_MOUSE_BUTTON_LEFT);
+            if ((ui->mouse_down | ui->mouse_pressed) & UI_MOUSE_BUTTON_LEFT)
+            {
+                result = UI_State_Dragging;
+            }
+
+        }
+
+    }
+
+    if (ui->hover_id == id)
+    {
+        ui->updated_hover = true;
+        if (mouse_pressed && ui->active_id != id)
+        {
+            ui->active_id = id;
+            ui->updated_active = true;
+
+        }
+        else if (!hovered)
+        {
+            ui->hover_id = 0;
+            ui->updated_hover = true;
+        }
+
+    }
+
+    return result;
+
+}

@@ -1,56 +1,93 @@
 #include "game.h"
 #include <stdio.h>
 #include <stdbool.h>
-
+#include "raylib.h"
+#include "ui.h"
 
 
 int main() {
 
+    // game logic
+    GameState gs = {0};
+    initializePlayerDeckIronClad(&gs.player);
+    initBattle(&gs.player);
+    drawCards(&gs.player);
+    //--
 
-    GameState gameState = {0};
-
-    gameState.enemyCount = 1;
-    gameState.player.hp = 100;
-    gameState.player.energy = 1;
-    gameState.rngSeed = 123456;
-
-    gameState.enemyCount = 1;
-    gameState.enemies[0].hp = 50;
-    gameState.enemies[0].block = 0;
+    InitWindow(800, 600, "example");
+    SetTargetFPS(10);
 
 
-    initializePlayerDeckIronClad(&gameState.player);
-    shuffleDeck(&gameState);
+    // render specific things, depends of how im going to handle render resolution.
+    int card_width = 60;
+    int card_height = 80;
+    int gap = 20;
+    
+    int sh = GetScreenHeight();
+    int sw = GetScreenWidth();
+
+    while(!WindowShouldClose()) {
+        begin_ui(&gs.ui_state);
+
+        BeginDrawing();
+
+        ClearBackground(BLACK);
+
+        int dragging_idx = -1;
+
+        for (int i = 0; i < gs.player.hand_size; ++i)
+        {
+            int hand_container_width = (gs.player.hand_size - 1) * gap + gs.player.hand_size * card_width;
+            float x = sw/2 - hand_container_width/2 + card_width * i + gap * i;
+            float y = sh - 20 - card_height;
+
+            Rectangle card_rect = {
+                .x = x,
+                .y = y,
+                .width = card_width,
+                .height = card_height,
+            };
+            
+            u16 result = update_control(&gs.ui_state, (u64) &gs.player.hand[i], card_rect, UI_MOUSE_BUTTON_LEFT);
+
+            if (result & UI_State_Dragging)
+            {
+                dragging_idx = i;
+            }
 
 
-    initBattle(&gameState.player);
-    drawCards(&gameState.player);
+            if ((u64) &gs.player.hand[i] != gs.ui_state.hover_id)
+            {
+                DrawRectangleRec(card_rect, DARKBLUE);
+            }
+        }
+
+        if (dragging_idx > 0)
+        {
+            int hand_container_width = (gs.player.hand_size - 1) * gap + gs.player.hand_size * card_width;
+            float x = sw/2 - hand_container_width/2 + card_width * dragging_idx + gap * dragging_idx;
+            float y = sh - 20 - card_height;
+
+            Rectangle card_rect = {
+                .x = x,
+                .y = y,
+                .width = card_width,
+                .height = card_height,
+            };
 
 
+            DrawRectangleRec(card_rect, LIME);
+
+        }
 
 
-    Entity *e = &gameState.enemies[0];
+        //TraceLog(LOG_INFO, "drag_id=%d", gs.ui_state.drag_id);
 
-    printf("antes de atacar: hp=%d\n", e->hp);
-
-    for (int i = 0; i < gameState.player.handSize; ++i)
-    {
-        Card *card = gameState.player.hand[i];
-
-        printf("card[%d]: %s\n", i, card->name);
+        end_ui(&gs.ui_state);
+        EndDrawing();
     }
 
-    playCard(&gameState, 6, 0);
-    playCard(&gameState, 0, 0);
-
-
-    printf("despues de atacar: hp=%d\n", e->hp);
-
-
-
-
-
-
+    CloseWindow();
 
     return 0;
 }

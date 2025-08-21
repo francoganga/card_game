@@ -3,6 +3,8 @@
 
 #include "cards.h"
 #include "common.h"
+#include "ui.h"
+#include "raylib.h"
 
 
 typedef enum {
@@ -23,37 +25,27 @@ typedef struct {
 typedef struct {
     const char* name;
     int hp;
-    int maxHp;
+    int max_hp;
     int energy;
     int block;
     Card* hand[10];
-    int handSize;
+    int hand_size;
     Card* deck[MAX_DECK_SIZE];
-    int deckSize;
+    int deck_size;
     Card* discard[MAX_DECK_SIZE];
-    int discardSize;
+    int discard_size;
     Buf bufs[MAX_BUFS_SIZE];
-    int bufsSize;
+    int bufs_size;
 } Entity;
 
 typedef struct {
     Entity player;
     Entity enemies[5];
-    int enemyCount;
-    int turn; // even: player, odd: enemy
-    u32 rngSeed;
+    int enemy_count;
+    int turn;
+    u32 rng_seed;
+    UIState ui_state;
 } GameState;
-
-typedef struct {
-    int draggingCardIndex;     // -1 if none
-    float dragOffsetX, dragOffsetY;
-
-    int hoveredCardIndex;      // -1 if none
-    int hoveredEnemyIndex;     // for target preview
-
-    float cardAnimations[10];  // animation progress for cards in hand
-    float enemyShakeTimers[5]; // feedback effect
-} UIState;
 
 void drawCards(Entity* entity);
 void playCard(GameState* gameState, int cardIndex, int targetId);
@@ -65,5 +57,8 @@ void shuffleDeck(GameState *gs);
 void initializePlayerDeckIronClad(Entity *player);
 void initBattle(Entity* player);
 const char* bufTypeToString(BufType type);
+void begin_ui(UIState* state);
+void end_ui(UIState* state);
+u16 update_control(UIState* ui, u64 id, Rectangle rect, u8 allowed_buttons);
 
 #endif

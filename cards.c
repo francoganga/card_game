@@ -73,18 +73,18 @@ void bashEffect(void *state, int targetId)
 {
     GameState* gs = (GameState*)state;
 
-    assert(targetId < gs->enemyCount);
+    assert(targetId < gs->enemy_count);
 
     Entity* target = &gs->enemies[targetId];
 
-    assert(target->bufsSize < MAX_BUFS_SIZE);
+    assert(target->bufs_size < MAX_BUFS_SIZE);
 
     Buf buf = {
         .duration = 2,
         .type = BUF_VULNERABLE,
     };
 
-    target->bufs[target->bufsSize++] = buf;
+    target->bufs[target->bufs_size++] = buf;
 }
 
 Card bashCard = {
