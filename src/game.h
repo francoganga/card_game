@@ -57,8 +57,8 @@ void shuffleDeck(GameState *gs);
 void initializePlayerDeckIronClad(Entity *player);
 void initBattle(Entity* player);
 const char* bufTypeToString(BufType type);
-void begin_ui(UIState* state);
-void end_ui(UIState* state);
-u16 update_control(UIState* ui, u64 id, Rectangle rect, u8 allowed_buttons);
+// void begin_ui(UIState* state);
+// void end_ui(UIState* state);
+// u16 update_control(UIState* ui, u64 id, Rectangle rect, u8 allowed_buttons);
 
 #endif

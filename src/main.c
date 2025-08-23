@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include "raylib.h"
 #include "ui.h"
+#include "renderer.h"
 
 
 int main() {
@@ -27,13 +28,11 @@ int main() {
     int sw = GetScreenWidth();
 
     while(!WindowShouldClose()) {
-        begin_ui(&gs.ui_state);
+        ui_begin(&gs.ui_state);
 
         BeginDrawing();
 
         ClearBackground(BLACK);
-
-        int dragging_idx = -1;
 
         for (int i = 0; i < gs.player.hand_size; ++i)
         {
@@ -47,13 +46,14 @@ int main() {
                 .width = card_width,
                 .height = card_height,
             };
-            
-            u16 result = update_control(&gs.ui_state, (u64) &gs.player.hand[i], card_rect, UI_MOUSE_BUTTON_LEFT);
 
-            if (result & UI_State_Dragging)
-            {
-                dragging_idx = i;
-            }
+            CardView card_view = {
+                .position = { x, y },
+                .width = card_width,
+                .height = card_height,
+            };
+            
+            update_card(&gs.ui_state, &card_view);
 
 
             if ((u64) &gs.player.hand[i] != gs.ui_state.hover_id)
@@ -62,28 +62,9 @@ int main() {
             }
         }
 
-        if (dragging_idx > 0)
-        {
-            int hand_container_width = (gs.player.hand_size - 1) * gap + gs.player.hand_size * card_width;
-            float x = sw/2 - hand_container_width/2 + card_width * dragging_idx + gap * dragging_idx;
-            float y = sh - 20 - card_height;
-
-            Rectangle card_rect = {
-                .x = x,
-                .y = y,
-                .width = card_width,
-                .height = card_height,
-            };
-
-
-            DrawRectangleRec(card_rect, LIME);
-
-        }
-
-
         //TraceLog(LOG_INFO, "drag_id=%d", gs.ui_state.drag_id);
 
-        end_ui(&gs.ui_state);
+        ui_end(&gs.ui_state);
         EndDrawing();
     }
 
