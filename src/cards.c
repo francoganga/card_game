@@ -5,17 +5,6 @@
 #include<assert.h>
 
 
-static void applyDamage(Entity *target, int damage)
-{
-    int dmg = damage - target->block;
-    if (dmg < 0) dmg = 0;
-
-    target->hp -= dmg;
-
-    target->block -= damage;
-    if (target->block < 0) target->block = 0;
-}
-
 void attackEffect(void* state, int targetId)
 {
     GameState* gs = (GameState*)state;

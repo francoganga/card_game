@@ -5,6 +5,7 @@
 #include "common.h"
 #include "ui.h"
 #include "raylib.h"
+#include "renderer.h"
 
 
 typedef enum {
@@ -45,6 +46,7 @@ typedef struct {
     int turn;
     u32 rng_seed;
     UIState ui_state;
+    RenderState render_state;
 } GameState;
 
 void drawCards(Entity* entity);

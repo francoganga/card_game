@@ -4,8 +4,27 @@
 #include<stdio.h>
 
 
+void draw_card(CardView* card_view)
+{
+
+    Color color = card_view->color;
+
+    Rectangle card_rect = {
+        .x = card_view->position.x,
+        .y = card_view->position.y,
+        .width = CARD_WIDTH,
+        .height = CARD_HEIGHT,
+    };
+
+    char buf[10];
 
 
+    snprintf(buf, sizeof(buf), "%d", card_view->id);
+
+    DrawRectangleRec(card_rect, color);
+    DrawRectangleLinesEx(card_rect, 3, WHITE);
+    DrawText(buf, card_view->position.x + 10, card_view->position.y + 10, 10, WHITE);
+}
 
 void ui_begin(UIState* ui)
 {
