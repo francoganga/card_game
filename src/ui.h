@@ -2,6 +2,7 @@
 #define UI_H
 #include "common.h"
 #include<stdbool.h>
+#include "vector.h"
 
 #define BUTTON_FLAGS(X) \
     X(UI_MOUSE_BUTTON_LEFT,   0) \

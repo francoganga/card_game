@@ -3,6 +3,8 @@
 #include "cards.h"
 #include<assert.h>
 #include "raylib.h"
+#include "animation.h"
+#include "raymath.h"
 
 const char* bufTypeToString(BufType type)
 {
@@ -13,6 +15,7 @@ const char* bufTypeToString(BufType type)
         case BUF_POISON:     return "BUF_POISON";
         case BUF_STRENGTH:   return "BUF_STRENGTH";
         case BUF_DEXTERITY:  return "BUF_DEXTERITY";
+        default: assert(false);
     }
 }
 
@@ -85,6 +88,9 @@ void drawCards(Entity* player)
 void dealDamage(Entity *player, Entity *target, int baseDamage)
 {
 
+    (void)player;
+    
+
     int damage = baseDamage;
 
     // check strenght / debuffs
@@ -112,7 +118,7 @@ void dealDamage(Entity *player, Entity *target, int baseDamage)
 
 void playCard(GameState* gameState, int cardIndex, int targetId)
 {
-    assert(cardIndex < HAND_SIZE);
+    assert(cardIndex < MAX_HAND_SIZE);
 
     Entity *player = &gameState->player;
 
@@ -177,59 +183,101 @@ void end_ui(UIState* ui)
 }
 
 
-u16 update_control(UIState* ui, u64 id, Rectangle rect, u8 allowed_buttons)
-{
+// void updateAnimations(GameState *gs, float dt)
+// {
+//
+//     for (int i = 0; i < MAX_HAND_SIZE; ++i)
+//     {
+//         CardAnimation *anim = &gs->animations[i];
+//
+//         if (!anim->active) return;
+//
+//         anim->elapsed += dt;
+//         float t = anim->elapsed / anim->duration;
+//         if (t >= 1.0f) {
+//             if (anim->animationFlags & ANIMATION_FLAGS_WIDTH)
+//             {
+//                 anim->card->width = anim->width;
+//             }
+//
+//             if (anim->animationFlags & ANIMATION_FLAGS_POSITION)
+//             {
+//                 anim->card->position = anim->position;
+//             }
+//
+//             anim->active = false;
+//         } else {
+//             float eased = EaseInOutCubic(t);
+//
+//             if (anim->animationFlags & ANIMATION_FLAGS_WIDTH)
+//             {
+//                 anim->card->width = anim->_start_width + (anim->width - anim->_start_width) * eased;
+//             }
+//
+//             if (anim->animationFlags & ANIMATION_FLAGS_HEIGHT)
+//             {
+//                 anim->card->height = anim->_start_height + (anim->height - anim->_start_height) * eased;
+//             }
+//
+//             if (anim->animationFlags & ANIMATION_FLAGS_POSITION)
+//             {
+//
+//                 Vector2 res = Vector2Lerp(anim->_start_position, anim->position, t);
+//
+//                 anim->card->position = res;
+//             }
+//
+//             if (anim->animationFlags & ANIMATION_FLAGS_SCALE)
+//             {
+//                 anim->card->scale = 1 + (anim->scale - 1) * eased;
+//             }
+//
+//             // anim->current.x = anim->start.x + (anim->target.x - anim->start.x) * eased;
+//             // anim->current.y = anim->start.y + (anim->target.y - anim->start.y) * eased;
+//         }
+//     }
+// }
 
-    u16 result = 0;
+// void draw_card(CardView *card)
+// {
+//     int x = card->position.x + card->width/2;
+//     int y = card->position.y + card->height/2;
+//
+//     Rectangle card_rect = {
+//         .x = x,
+//         .y = y,
+//         .width = card->width,
+//         .height = card->height,
+//     };
+//
+//     char buf[10];
+//
+//
+//     snprintf(buf, sizeof(buf), "%d", card->id);
+//
+//     DrawRectanglePro(card_rect, (Vector2){card->width/2, card->height/2}, card->rotation, card->color);
+//     //DrawRectangleLinesEx(card_rect, 3, WHITE);
+//     DrawText(buf, x - card->width/2 + 10, y - card->height/2 + 10, 10, WHITE);
+//     //DrawCircleV((Vector2) {card->position.x, card->position.y}, 5, RAYWHITE);
+//     // DrawLineV(
+//     //         (Vector2){card->position.x, card->position.y - card->height/2},
+//     //         (Vector2){card->position.x, card->position.y + card->height/2},
+//     //         WHITE
+//     //         );
+//     //
+//     // DrawLineV(
+//     //         (Vector2){card->position.x - card->width/2, card->position.y},
+//     //         (Vector2){card->position.x + card->width/2, card->position.y},
+//     //         WHITE
+//     //         );
+// }
 
-    bool hovered = CheckCollisionPointRec((Vector2){ui->mouse_pos.x, ui->mouse_pos.y}, rect);
-
-    u8 mouse_pressed = ui->mouse_pressed & allowed_buttons;
-    u8 mouse_down = ui->mouse_down & allowed_buttons;
-
-    if (hovered && (!mouse_down || ui->active_id == id) && ui->hover_id != id)
-    {
-        ui->hover_id = id;
-        ui->updated_hover = true;
-    }
-
-    if (ui->active_id == id)
-    {
-        if (mouse_pressed && !hovered || !mouse_down)
-        {
-
-            ui->active_id = id;
-            ui->updated_active = true;
-        }
-        else 
-        {
-            printf("(%b | %b) & %b\n", ui->mouse_down, ui->mouse_pressed, UI_MOUSE_BUTTON_LEFT);
-            if ((ui->mouse_down | ui->mouse_pressed) & UI_MOUSE_BUTTON_LEFT)
-            {
-                result = UI_State_Dragging;
-            }
-
-        }
-
-    }
-
-    if (ui->hover_id == id)
-    {
-        ui->updated_hover = true;
-        if (mouse_pressed && ui->active_id != id)
-        {
-            ui->active_id = id;
-            ui->updated_active = true;
-
-        }
-        else if (!hovered)
-        {
-            ui->hover_id = 0;
-            ui->updated_hover = true;
-        }
-
-    }
-
-    return result;
-
-}
+// Rectangle card_to_rect(CardView card)
+// {
+//     return (Rectangle) {
+//         .x = card.position.x - card.width/2,
+//         .y = card.position.y - card.height/2,
+//         .width = card.width,
+//         .height = card.height,
+//     };
+// }

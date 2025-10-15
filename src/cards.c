@@ -41,6 +41,7 @@ Card strikeCard = {
 
 void defendEffect(void *state, int targetId)
 {
+    (void) targetId;
     GameState* gs = (GameState*)state;
     gs->player.block += defendCard.block;
 

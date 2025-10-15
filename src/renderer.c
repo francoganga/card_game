@@ -1,132 +1,250 @@
 #include "renderer.h"
 
 #include "raylib.h"
-#include<stdio.h>
+#include <stdio.h>
+#include "animation.h"
+#include <assert.h>
 
 
-void draw_card(CardView* card_view)
+void reset_card(CardView *card)
 {
+    card->color = DARKBLUE;
+    card->scale = 1;
+    card->updated_hover = false;
+    card->color = DARKBLUE;
+    // card->width = CARD_WIDTH;
+    // card->height = CARD_HEIGHT;
+}
 
-    Color color = card_view->color;
+Rectangle card_to_rect(CardView card)
+{
+    return (Rectangle) {
+        .x = card.position.x - card.width/2,
+        .y = card.position.y - card.height/2,
+        .width = card.width,
+        .height = card.height,
+    };
+}
+
+void ProcessEvents(GameState *gs, RenderState *rs)
+{
+    for (int i = 0; i < rs->hand_size; ++i)
+    {
+        CardView *card = &rs->hand[i];
+
+        // hover
+        if (CheckCollisionPointRec(GetMousePosition(), card_to_rect(*card)) && gs->state == STATE_IDLE)
+        {
+            card->color = BEIGE;
+            if (!card->updated_hover)
+            {
+            }
+
+            card->updated_hover = true;
+        }
+        else
+        {
+            card->updated_hover = false;
+            card->color = DARKBLUE;
+            reset_card(card);
+        }
+    }
+    //--------
+
+
+    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+    {
+        for (int i = 0; i < rs->hand_size; ++i)
+        {
+            CardView card_view = rs->hand[i];
+
+            if (gs->state != STATE_SELECTING)
+            {
+                if (CheckCollisionPointRec(GetMousePosition(), card_to_rect(card_view)) && gs->state != STATE_DRAGGING)
+                {
+                    gs->state = STATE_DRAGGING;
+                    Vector2 mp = GetMousePosition();
+                    rs->dragging_idx = i;
+
+                    Vector2 offset = {mp.x - card_view.position.x, mp.y - card_view.position.y};
+
+                    rs->drag_offset = (Vec2){offset.x, offset.y};
+                }
+            }
+        }
+    }
+
+    if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && gs->state != STATE_SELECTING)
+    {
+        gs->state = STATE_IDLE;
+        rs->dragging_idx = -1;
+        //resetCards(&gs);
+    }
+
+    if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT) && gs->state == STATE_SELECTING)
+    {
+        gs->state = STATE_IDLE;
+        rs->dragging_idx = -1;
+        //resetCards(&gs);
+    }
+
+    if (rs->dragging_idx >= 0 && gs->state != STATE_SELECTING)
+    {
+
+        CardView *card = &rs->hand[rs->dragging_idx];
+        Vector2 mp = GetMousePosition();
+        Vector2 offset = (Vector2){rs->drag_offset.x, rs->drag_offset.y};
+
+        Vector2 new_position = {mp.x - offset.x, mp.y - offset.y };
+
+        rs->hand[rs->dragging_idx].position = new_position;
+        rs->hand[rs->dragging_idx].color = LIME;
+
+        int sh = GetScreenHeight();
+
+        if (new_position.y + card->height/2 < sh - 200)
+        {
+            card->color = YELLOW;
+            //startSelecting(gs);
+        }
+
+    }
+
+    // updateAnimations(&gs, GetFrameTime());
+}
+
+
+void draw_card(CardView *card)
+{
+    int x = card->position.x;
+    int y = card->position.y;
 
     Rectangle card_rect = {
-        .x = card_view->position.x,
-        .y = card_view->position.y,
-        .width = CARD_WIDTH,
-        .height = CARD_HEIGHT,
+        .x = x,
+        .y = y,
+        .width = card->width,
+        .height = card->height,
     };
 
     char buf[10];
 
 
-    snprintf(buf, sizeof(buf), "%d", card_view->id);
+    snprintf(buf, sizeof(buf), "%d", card->id);
 
-    DrawRectangleRec(card_rect, color);
-    DrawRectangleLinesEx(card_rect, 3, WHITE);
-    DrawText(buf, card_view->position.x + 10, card_view->position.y + 10, 10, WHITE);
+    DrawRectanglePro(card_rect, (Vector2){card->width/2, card->height/2}, card->rotation, card->color);
+    //DrawRectangleLinesEx(card_rect, 3, WHITE);
+    DrawText(buf, x + 10, y + 10, 10, WHITE);
+    //DrawCircleV((Vector2) {card->position.x, card->position.y}, 5, RAYWHITE);
+    // DrawLineV(
+    //         (Vector2){card->position.x, card->position.y - card->height/2},
+    //         (Vector2){card->position.x, card->position.y + card->height/2},
+    //         WHITE
+    //         );
+    //
+    // DrawLineV(
+    //         (Vector2){card->position.x - card->width/2, card->position.y},
+    //         (Vector2){card->position.x + card->width/2, card->position.y},
+    //         WHITE
+    //         );
 }
 
-void ui_begin(UIState* ui)
+
+void RenderGame(GameState *gs, RenderState *rs)
 {
+
+    ClearBackground(BLACK);
+
+    for (int i = 0; i < rs->hand_size; ++i)
+    {
+        if (rs->dragging_idx != i) draw_card(&rs->hand[i]);
+    }
+
+
+    if (rs->dragging_idx >= 0)
+    {
+        draw_card(&rs->hand[rs->dragging_idx]);
+    }
+
+
+    //TraceLog(LOG_INFO, "drag_id=%d", gs.ui_state.drag_id);
+
+    int sw = GetScreenWidth();
+    int sh = GetScreenHeight();
+
+    int edge = sh - 200;
+
+
+    Vector2 start = {0, edge};
+    Vector2 end = {sw, edge};
+
+    DrawLineV(start, end, RED);
+
     Vector2 mp = GetMousePosition();
 
-    ui->mouse_pos      = (Vec2){mp.x, mp.y};
-    ui->mouse_down     = 0;
-    ui->mouse_pressed  = 0;
-    ui->mouse_released = 0;
+    char buf[100];
 
-    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) ui->mouse_down |= UI_MOUSE_BUTTON_LEFT;
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) ui->mouse_pressed |= UI_MOUSE_BUTTON_LEFT;
-    if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) ui->mouse_released |= UI_MOUSE_BUTTON_LEFT;
+    snprintf(buf, sizeof(buf), "(%f, %f)", mp.x, mp.y);
+
+    DrawText(buf, 10, 10, 20, WHITE);
 
 
-    if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) ui->mouse_down |= UI_MOUSE_BUTTON_RIGHT;
-    if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) ui->mouse_pressed |= UI_MOUSE_BUTTON_RIGHT;
-    if (IsMouseButtonReleased(MOUSE_BUTTON_RIGHT)) ui->mouse_released |= UI_MOUSE_BUTTON_RIGHT;
+    if (gs->state == STATE_SELECTING)
+    {
+        CardView *card = &rs->hand[rs->selecting_idx];
 
-    if (IsMouseButtonDown(MOUSE_BUTTON_MIDDLE)) ui->mouse_down |= UI_MOUSE_BUTTON_MIDDLE;
-    if (IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE)) ui->mouse_pressed |= UI_MOUSE_BUTTON_MIDDLE;
-    if (IsMouseButtonReleased(MOUSE_BUTTON_MIDDLE)) ui->mouse_released |= UI_MOUSE_BUTTON_MIDDLE;
+        Vector2 start = {card->position.x + CARD_WIDTH/2, card->position.y + CARD_HEIGHT/2};
+
+        Vector2 end = GetMousePosition();
+
+        DrawLineV(start, end, SKYBLUE);
+
+        //--------
+        int sh = GetScreenHeight();
+        int edge = sh - 200;
+
+        Vector2 mp = GetMousePosition();
+
+        if (mp.y > edge) gs->state = STATE_IDLE;
+    }
+
+
+    int gap = 20;
+
+    int hand_container_width = (gs->player.hand_size - 1) * gap + gs->player.hand_size * CARD_WIDTH;
+    float x = sw/2 - hand_container_width/2;
+    float y = sh - 20 - CARD_HEIGHT;
+
+    Rectangle container = { x, y, hand_container_width, CARD_HEIGHT};
+
+    DrawRectangleLinesEx(container, 1, RED);
+
+
+
 }
 
-void ui_end(UIState* ui)
+void InitRenderState(GameState* gs, RenderState* rs)
 {
-    ui->last_active_id = ui->active_id;
-    ui->last_hover_id  = ui->hover_id;
-    ui->last_mouse_pos = ui->mouse_pos;
 
-    if (!ui->updated_hover) ui->hover_id = 0;
-    ui->updated_hover = false;
+    int gap = 20;
 
+    int sh = GetScreenHeight();
+    int sw = GetScreenWidth();
 
-    if (!ui->updated_active)
+    for (int i = 0; i < gs->player.hand_size; ++i)
     {
-        ui->active_id = 0;
+
+        int hand_container_width = (gs->player.hand_size - 1) * gap + gs->player.hand_size * CARD_WIDTH;
+        float x = sw/2 - hand_container_width/2 + CARD_WIDTH * i + gap * i + CARD_WIDTH/2;
+        float y = sh - 20 - CARD_HEIGHT + CARD_HEIGHT/2;
+
+        CardView card_view = {
+            .id = i,
+            .position = { x, y },
+            .width = CARD_WIDTH,
+            .height = CARD_HEIGHT,
+            .color = DARKBLUE,
+        };
+
+        rs->hand[rs->hand_size++] = card_view;
     }
-	ui->updated_active = false;
 }
-
-void update_card(UIState* ui, CardView* card_view)
-{
-
-    Rectangle rect  = {
-        .x = card_view->position.x,
-        .y = card_view->position.y,
-        .width = card_view->width,
-        .height = card_view->height,
-    };
-
-    bool hovered = CheckCollisionPointRec((Vector2){ui->mouse_pos.x, ui->mouse_pos.y}, rect);
-
-    u8 allowed_buttons = UI_MOUSE_BUTTON_LEFT;
-
-    u8 mouse_pressed = ui->mouse_pressed & allowed_buttons;
-    u8 mouse_down = ui->mouse_down & allowed_buttons;
-
-    u64 id = (u64) card_view;
-
-    if (hovered && (!mouse_down || ui->active_id == id) && ui->hover_id != id)
-    {
-        ui->hover_id = id;
-        ui->updated_hover = true;
-    }
-
-    if (ui->active_id == id)
-    {
-        if (mouse_pressed && (!hovered || !mouse_down))
-        {
-
-            ui->active_id = id;
-            ui->updated_active = true;
-        }
-        else 
-        {
-            printf("(%d | %d) & %d\n", ui->mouse_down, ui->mouse_pressed, UI_MOUSE_BUTTON_LEFT);
-            if ((ui->mouse_down | ui->mouse_pressed) & UI_MOUSE_BUTTON_LEFT)
-            {
-                card_view->isDragging = true;
-            }
-
-        }
-
-    }
-
-    if (ui->hover_id == id)
-    {
-        ui->updated_hover = true;
-        if (mouse_pressed && ui->active_id != id)
-        {
-            ui->active_id = id;
-            ui->updated_active = true;
-
-        }
-        else if (!hovered)
-        {
-            ui->hover_id = 0;
-            ui->updated_hover = true;
-        }
-
-    }
-
-}
-

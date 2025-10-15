@@ -1,6 +1,7 @@
 #ifndef COMMON_H
 #define COMMON_H
 #include<stdint.h>
+#include "raylib.h"
 
 typedef uint8_t u8;
 typedef uint16_t u16;
@@ -9,10 +10,6 @@ typedef uint64_t u64;
 
 typedef float f32;
 typedef double f64;
-
-typedef struct {
-    float x, y;
-} Vec2;
 
 
 // ---------SETS---------------------------------
@@ -27,9 +24,15 @@ typedef struct {
 
 #define MAX_DECK_SIZE 50
 #define MAX_BUFS_SIZE 50
-#define HAND_SIZE 10
+#define MAX_HAND_SIZE 10
 #define CARD_WIDTH 60
 #define CARD_HEIGHT 80
+
+
+
+
+#define DEBUG(msg) \
+    TraceLog(LOG_INFO, "%s:%s:%d: ", msg, __FILE__, __LINE__)
 
 
 
