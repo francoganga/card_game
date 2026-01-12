@@ -210,7 +210,7 @@ void RenderGame(GameState *gs, RenderState *rs)
 
     int gap = 20;
 
-    int hand_container_width = (gs->player.hand_size - 1) * gap + gs->player.hand_size * CARD_WIDTH;
+    int hand_container_width = (gs->player.hand.size - 1) * gap + gs->player.hand.size * CARD_WIDTH;
     float x = sw/2 - hand_container_width/2;
     float y = sh - 20 - CARD_HEIGHT;
 
@@ -230,10 +230,10 @@ void InitRenderState(GameState* gs, RenderState* rs)
     int sh = GetScreenHeight();
     int sw = GetScreenWidth();
 
-    for (int i = 0; i < gs->player.hand_size; ++i)
+    for (u32 i = 0; i < gs->player.hand.size; ++i)
     {
 
-        int hand_container_width = (gs->player.hand_size - 1) * gap + gs->player.hand_size * CARD_WIDTH;
+        int hand_container_width = (gs->player.hand.size - 1) * gap + gs->player.hand.size * CARD_WIDTH;
         float x = sw/2 - hand_container_width/2 + CARD_WIDTH * i + gap * i + CARD_WIDTH/2;
         float y = sh - 20 - CARD_HEIGHT + CARD_HEIGHT/2;
 

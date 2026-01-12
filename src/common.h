@@ -12,6 +12,37 @@ typedef float f32;
 typedef double f64;
 
 
+#define arr_define(type, len, name) \
+    typedef struct { \
+        u32 size; \
+        type items[len]; \
+    } name##Array;
+
+#define arr_get(arr, idx) ((assert((idx) < (arr).size), (arr).items[idx]))
+
+#define arr_capacity(arr) \
+    (sizeof((arr).items) / sizeof((arr).items[0]))
+
+#define arr_push(arr, value) \
+    do { \
+        if ((arr).size < arr_capacity(arr)) { \
+            (arr).items[(arr).size++] = (value); \
+        } \
+    } while(0)
+
+
+#define arr_try_push(arr, value)                                 \
+    ((arr).size < arr_capacity(arr)                              \
+        ? ((arr).items[(arr).size++] = (value), 1)               \
+        : 0)
+
+#define arr_pop(arr) ((assert((arr).size > 0), (arr).items[--(arr).size]))
+
+#define arr_try_pop(arr, out)                       \
+    ((arr).size > 0                                \
+        ? (*(out) = (arr).items[--(arr).size], 1)  \
+        : 0)
+
 // ---------SETS---------------------------------
 #define DECLARE_SET(Name, LIST) \
     typedef enum { \

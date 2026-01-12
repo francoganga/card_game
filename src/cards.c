@@ -67,14 +67,12 @@ void bashEffect(void *state, int targetId)
 
     Entity* target = &gs->enemies[targetId];
 
-    assert(target->bufs_size < MAX_BUFS_SIZE);
-
     Buf buf = {
         .duration = 2,
         .type = BUF_VULNERABLE,
     };
 
-    target->bufs[target->bufs_size++] = buf;
+    arr_push(target->bufs, buf);
 }
 
 Card bashCard = {

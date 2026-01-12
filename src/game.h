@@ -23,20 +23,33 @@ typedef struct {
     BufType type;
 } Buf;
 
+arr_define(Card*, MAX_DECK_SIZE, DrawPile)
+arr_define(Card*, MAX_HAND_SIZE, Hand)
+arr_define(Card*, MAX_DECK_SIZE, DiscardPile)
+arr_define(Card*, MAX_DECK_SIZE, Deck)
+arr_define(Buf, MAX_BUFS_SIZE, Bufs)
+
 typedef struct {
     const char* name;
     int hp;
     int max_hp;
     int energy;
     int block;
-    Card* hand[MAX_HAND_SIZE];
-    int hand_size;
-    Card* deck[MAX_DECK_SIZE];
-    int deck_size;
-    Card* discard[MAX_DECK_SIZE];
-    int discard_size;
-    Buf bufs[MAX_BUFS_SIZE];
-    int bufs_size;
+    DrawPileArray draw_pile;
+    // Card* hand[MAX_HAND_SIZE];
+    // int hand_size;
+    HandArray hand;
+
+    // Card* deck[MAX_DECK_SIZE];
+    // int deck_size;
+    DeckArray deck;
+
+    // Card* discard[MAX_DECK_SIZE];
+    // int discard_size;
+    DiscardPileArray discard_pile;
+    // Buf bufs[MAX_BUFS_SIZE];
+    // int bufs_size;
+    BufsArray bufs;
 } Entity;
 
 typedef enum {

@@ -1,10 +1,11 @@
 #include <stdio.h>
 #include "game.h"
 #include "cards.h"
-#include<assert.h>
+#include <assert.h>
 #include "raylib.h"
 #include "animation.h"
 #include "raymath.h"
+#include "common.h"
 
 const char* bufTypeToString(BufType type)
 {
@@ -29,11 +30,12 @@ u32 nextRandom(u32* seed) {
 }
 
 void shuffleDeck(GameState *gs) {
-    for (int i = gs->player.deck_size - 1; i > 0; i--) {
+    for (int i = gs->player.deck.size - 1; i > 0; i--) {
         int j = nextRandom(&gs->rng_seed) % (i + 1);
-        Card* temp = gs->player.deck[i];
-        gs->player.deck[i] = gs->player.deck[j];
-        gs->player.deck[j] = temp;
+        //Card* temp = gs->player.deck[i];
+        Card* temp = arr_get(gs->player.deck, i);
+        gs->player.deck.items[i] = gs->player.deck.items[j];
+        gs->player.deck.items[j] = temp;
     }
 }
 
@@ -42,30 +44,31 @@ void shuffleDeck(GameState *gs) {
 // for gameplay deck stays read only
 void initializePlayerDeckIronClad(Entity *player)
 {
-    player->deck_size = 0;
+    player->deck.size = 0;
     int strikes = 5;
     int defends = 4;
 
-    player->deck[player->deck_size++] = &bashCard;
+    arr_push(player->deck, &bashCard);
 
     for (int i = 0; i < strikes; ++i)
     {
-        assert(player->deck_size < MAX_DECK_SIZE);
-        player->deck[player->deck_size++] = &strikeCard;
+        assert(player->deck.size < MAX_DECK_SIZE);
+        arr_push(player->deck, &strikeCard);
     }
 
     for (int i = 0; i < defends; ++i)
     {
-        assert(player->deck_size < MAX_DECK_SIZE);
-        player->deck[player->deck_size++] = &defendCard;
+        assert(player->deck.size < MAX_DECK_SIZE);
+        arr_push(player->deck, &defendCard);
     }
 }
 
 void initBattle(Entity* player)
 {
-    for (int i = 0; i < player->deck_size; ++i)
+    for (int i = 0; i < player->deck.size; ++i)
     {
-        player->discard[player->discard_size++] = player->deck[i];
+        //player->discard[player->discard_size++] = player->deck[i];
+        arr_push(player->draw_pile, arr_get(player->deck, i));
     }
 
 }
@@ -73,14 +76,17 @@ void initBattle(Entity* player)
 // assume the deck would be shuffled before this call
 void drawCards(Entity* player)
 {
-    assert(player->discard_size > 0);
+    assert(player->draw_pile.size > 0);
 
+    //FIXME: move this to the state
     int defaultCardDrawQuantity = 5;
 
     for (int i = 0; i < defaultCardDrawQuantity; ++i)
     {
-        Card *card = player->discard[--player->discard_size];
-        player->hand[player->hand_size++] = card;
+        //Card *card = player->discard[--player->discard_size];
+        Card *card = arr_pop(player->draw_pile);
+        //player->hand[player->hand_size++] = card;
+        arr_push(player->hand, card);
     }
 }
 
@@ -94,9 +100,9 @@ void dealDamage(Entity *player, Entity *target, int baseDamage)
     int damage = baseDamage;
 
     // check strenght / debuffs
-    for (int i = 0; i < target->bufs_size; ++i)
+    for (int i = 0; i < target->bufs.size; ++i)
     {
-        Buf buf = target->bufs[i];
+        Buf buf = arr_get(target->bufs, i);
 
         if (buf.type == BUF_VULNERABLE)
         {
@@ -122,7 +128,8 @@ void playCard(GameState* gameState, int cardIndex, int targetId)
 
     Entity *player = &gameState->player;
 
-    Card *card = player->hand[cardIndex];
+    //Card *card = player->hand[cardIndex];
+    Card *card = arr_get(player->hand, cardIndex);
 
     if (gameState->player.energy < card->cost) return;
     printf("playing card: %s\n", card->name);

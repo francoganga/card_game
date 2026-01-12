@@ -5,6 +5,7 @@
 #include "raylib.h"
 #include "ui.h"
 #include "animation.h"
+#include "common.h"
 
 
 bool CheckCollisionPointRotatedRec(Vector2 point, Rectangle rect, Vector2 origin, float rotationDeg) {
@@ -38,7 +39,7 @@ void resetCards(GameState* gs, RenderState* rs)
     for (int i = 0; i < rs->hand_size; ++i)
     {
 
-        int hand_container_width = (gs->player.hand_size - 1) * gap + gs->player.hand_size * CARD_WIDTH;
+        int hand_container_width = (gs->player.hand.size - 1) * gap + gs->player.hand.size * CARD_WIDTH;
         float x = sw/2 - hand_container_width/2 + CARD_WIDTH * i + gap * i + CARD_WIDTH/2;
         float y = sh - 20 - CARD_HEIGHT/2;
 
@@ -55,35 +56,28 @@ void resetCards(GameState* gs, RenderState* rs)
 
 }
 
+
 int main() {
 
-    // game logic
     GameState gs = {0};
     RenderState rs = {0};
     initializePlayerDeckIronClad(&gs.player);
     initBattle(&gs.player);
     drawCards(&gs.player);
-    //--
+    InitRenderState(&gs, &rs);
+    printf("hand_size: %d\n", gs.player.hand.size);
+
 
     InitWindow(800, 600, "example");
-    InitRenderState(&gs, &rs);
+
     SetTargetFPS(60);
 
-    rs.dragging_idx = -1;
-
-
     while(!WindowShouldClose()) {
-
-
-        ProcessEvents(&gs, &rs);
-
-
         BeginDrawing();
-
         RenderGame(&gs, &rs);
-
         EndDrawing();
     }
+
 
     CloseWindow();
 
